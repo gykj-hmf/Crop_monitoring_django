@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作物监测工具 - 专业版</title>
+    <!-- 使用 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style type="text/tailwindcss">
+
+        /* 统一输入框基础样式 */
+        .form-input-styled {
+        @apply w-full px-3 py-1 bg-white border border-gray-200 rounded-lg text-xs outline-none transition-all duration-300 shadow-sm block !important;
+        }
+        /* 聚焦状态 */
+        .form-input-styled:focus {
+            @apply border-emerald-500 bg-white ring-0 outline-none !important;
+        }
+        /* --- 美化单选和多选按钮 (磁贴样式) --- */
+
+        /* 容器布局 */
+        .radio-group-styled ul, .checkbox-group-styled ul {
+            @apply flex flex-wrap gap-2.5 py-1 list-none p-0 m-0;
+        }
+
+        /* 磁贴基础样式 */
+        .radio-group-styled li label, .checkbox-group-styled li label {
+            @apply flex items-center gap-2 px-4 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-xs font-semibold text-gray-600 cursor-pointer transition-all duration-300 select-none active:scale-95;
+            @apply hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700;
+        }
+
+        /* 悬停态 */
+        .radio-group-styled li label:hover, .checkbox-group-styled li label:hover {
+            @apply border-emerald-300 bg-emerald-50 text-emerald-700;
+        }
+
+        /* 选中状态增强：颜色回归 Emerald (绿色) */
+        .radio-group-styled li:has(input:checked) label,
+        .radio-group-styled label:has(input:checked) {
+            @apply bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-200 scale-105 -translate-y-1 !important;
+        }
+
+        /* 备用选中方案 (针对不支持 :has 的浏览器) */
+        .radio-group-styled input:checked + label,
+        .checkbox-group-styled input:checked + label {
+            @apply bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200 scale-105 -translate-y-1;
+        }
+
+        /* --- 日志终端样式 --- */
+        .log-area {
+            font-family: 'Fira Code', 'Cascadia Code', monospace !important;
+            @apply bg-slate-900 text-emerald-400 border-none resize-none focus:ring-0 p-6 leading-relaxed rounded-xl shadow-inner !important;
+        }
+
+        /* 错误信息样式 */
+        .errorlist {
+            @apply text-rose-500 text-[10px] mt-1 list-none p-0 font-bold tracking-tight animate-pulse;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- 顶部导航栏 -->
+    <nav class="bg-emerald-700 text-white shadow-lg px-6 py-4 fixed top-0 left-0 w-full z-50">
+        <div class="flex items-center justify-between max-w-7xl mx-auto">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <span>🌱</span> 作物监测管理系统
+            </h1>
+            <div class="text-sm opacity-80">GEE 遥感数据处理平台</div>
+            <div class="hidden md:flex items-center gap-2 bg-emerald-800/50 px-3 py-1 rounded-full border border-emerald-600">
+                <span class="opacity-70">🕒</span>
+                <span id="system-time">加载中...</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto p-4 lg:p-8 pt-30 grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <!-- 侧边栏：任务选择 -->
+        <aside class="lg:col-span-1 space-y-4 sticky top-24 h-fit">
+            <div class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2 custom-scrollbar">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                    <h2 class="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-4 px-2">功能菜单</h2>
+                    <div class="flex flex-col gap-2" id="task-menu">
+
+                        <button onclick="switchTask('获取影像缩略图')" class="menu-btn active px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">📸 获取影像缩略图</button>
+                        <button onclick="switchTask('下载指数影像')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">📊 下载指数影像</button>
+                        <button onclick="switchTask('下载多光谱影像')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">🛰️ 下载多光谱影像</button>
+                        <button onclick="switchTask('长势监测（zzjg）')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">📈 长势监测（zzjg）</button>
+                        <button onclick="switchTask('长势监测（全域）')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">📉 长势监测（全域）</button>
+                        <button onclick="switchTask('波段合成')" class="menu-btn  px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">🎞️ 波段合成处理</button>
+                        <button onclick="switchTask('面积统计')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">📏 面积统计</button>
+                        <button onclick="switchTask('脚本测试')" class="menu-btn px-4 py-2 text-left rounded-lg transition-all hover:bg-emerald-50 hover:text-emerald-700 font-medium">🧪 脚本测试</button>
+                    </div>
+                </div>
+                <!-- 替换原有的“状态面板”部分，改为“任务历史”展示 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            任务历史
+                        </h3>
+                        <button onclick="openHistoryModal()" class="text-[10px] text-emerald-600 hover:underline">查看全部</button>
+                    </div>
+
+                    <!-- 简易预览列表：显示最近 3 条 -->
+                    <div id="mini-task-history" class="space-y-3">
+                        <div class="text-center py-4 text-gray-400 text-[10px]">暂无运行记录</div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- 主操作区 -->
+        <main class="lg:col-span-3 space-y-6 mt-7">
+
+            <!-- 表单容器 -->
+            <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+                <div class="mb-6 border-b pb-4">
+                    <h2 id="form-title" class="text-lg font-bold text-gray-800">请选择功能</h2>
+                    <p class="text-sm text-gray-500">填写参数并提交任务到云端处理</p>
+                </div>
+
+                <div id="form-container" class="space-y-4">
+                    <!-- 这里动态插入 Django 的 form -->
+                    <form id="main-form" method="post" class="space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="last_clicked_button" id="last_clicked_button" value="">
+
+                        <div id="dynamic-form-fields" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                            <!-- Django 渲染的内容会在这里 -->
+
+                        </div>
+
+                        <div class="flex items-center gap-3 mt-8 pt-4 border-t">
+                            <button type="submit" id="RunScript" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-md disabled:bg-gray-300">
+                                开始运行
+                            </button>
+                            <button type="button" id="stop_button"  onclick="stopTask(currentTaskId)" class="border border-red-200 text-red-600 hover:bg-red-50 px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50">
+                                停止任务
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 日志输出区 -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+                <div class="bg-gray-50 px-4 py-2 border-b flex justify-between items-center">
+                    <span class="text-xs font-bold text-gray-500 uppercase">实时控制台日志</span>
+                    <button onclick="clearLog()" class="text-xs text-blue-600 hover:underline">清除日志</button>
+
+                </div>
+                <textarea id="outputTextArea" readonly class="log-area w-full h-80 p-4 text-sm resize-none focus:outline-none" placeholder="等待任务启动..."></textarea>
+            </div>
+            <!-- 任务历史详情模态框 (Modal) -->
+            <!-- 强制使用最高级别的 z-index 和 fixed 定位 -->
+            <!-- 修复后的模态框结构 -->
+            <!-- 1. 外层容器：使用 fixed inset-0 锁定全屏视口，z-60 确保在导航栏之上 -->
+            <div id="history-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+
+                <!-- 2. 半透明背景遮罩：点击可关闭 -->
+                <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeHistoryModal()"></div>
+
+                <!-- 3. 内容容器：relative 确保在遮罩上方，max-h 限制高度，flex-col 保持头尾固定 -->
+                <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border border-slate-200">
+
+                    <!-- 4. 头部：使用 shrink-0 防止被压缩 -->
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+                        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            执行记录详情
+                        </h3>
+                        <button onclick="closeHistoryModal()" class="p-1 rounded-full hover:bg-slate-100 text-slate-400 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- 5. 列表内容区：flex-1 自动撑满，overflow-y-auto 内部滚动 -->
+                    <div id="modal-task-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/30">
+                        <!-- 动态加载内容预留 -->
+                        <div class="flex flex-col items-center justify-center py-10 text-slate-400 space-y-2">
+                            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-500"></div>
+                            <p class="text-xs">正在调取历史数据...</p>
+                        </div>
+                    </div>
+
+                    <!-- 6. 底部注脚：shrink-0 固定在底部 -->
+                    <div class="p-3 bg-slate-50 border-t border-slate-100 text-center shrink-0">
+                        <p class="text-[10px] text-slate-400 font-medium">提示：点击列表项可快速回填参数或查看日志</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        window.currentTaskId = null;
+
+        loadTaskHistory(false)
+        const outputTextArea = document.getElementById('outputTextArea');
+        const runButton = document.getElementById('RunScript');
+        const stopButton = document.getElementById('stop_button');
+
+        let pollInterval = null;
+        // 添加一个临时标记，告诉后端这只是在“切换”任务
+        const input = document.createElement('input');
+        // 切换任务菜单样式
+        async function switchTask(taskName) {
+            document.querySelectorAll('.menu-btn').forEach(btn => {
+                {#console.log(btn.innerText);#}
+                btn.classList.remove('bg-emerald-600', 'text-white', 'active');
+                if (btn.innerText.includes(taskName)) {
+                    btn.classList.add('bg-emerald-600', 'text-white', 'active');
+                }
+            });
+
+            document.getElementById('form-title').innerText = taskName;
+            document.getElementById("last_clicked_button").value = taskName
+            console.log(document.getElementById("last_clicked_button"));
+            const formData = new FormData()
+            formData.append('last_clicked_button', taskName);
+            formData.append('action_type', 'switch');
+            formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+            // 这里可以触发 Django 的页面重定向或动态加载表单
+            // 如果你使用 views.py 中的逻辑，可以直接通过 window.location.href 切换
+            // window.location.href = `?task=${taskName}`;
+            // 3. 发送异步请求
+            try {
+                const response = await fetch('', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {'x-requested-with': 'XMLHttpRequest'}
+                });
+                const data = await response.json();
+
+                // 4. 替换表单容器内容，日志区（outputTextArea）不受影响
+                document.getElementById('main-form').innerHTML = data.html;
+                document.getElementById('form-title').innerText = taskName;
+
+                outputTextArea.value += `\n[系统] 切换至：${taskName}`;
+            } catch (error) {
+                outputTextArea.value += `\n[错误] 无法加载表单`;
+            }
+        }
+        // 表单提交
+        document.addEventListener('submit', function(e) {
+            if (e.target && e.target.id === 'main-form') {
+                e.preventDefault();
+
+                const form = e.target;
+                const outputTextArea = document.getElementById('outputTextArea');
+                // 动态获取当前页面上最新的按钮
+                const runButton = document.getElementById('RunScript');
+                const stopButton = document.getElementById('stop_button');
+
+                // UI 反馈
+                if(runButton) runButton.disabled = true;
+                if(stopButton) stopButton.disabled = false;
+
+                const formData = new FormData(form);
+                formData.append('action_type', 'run');
+                formData.append('last_clicked_button', document.getElementById('form-title').innerText);
+
+                fetch("{% url 'test_h' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('网络响应错误');
+                    return response.json();
+                })
+                .then(data => {
+
+                    currentTaskId = data.task_id;
+                    console.log(data.pid);
+                    outputTextArea.value += `\n[系统] 任务启动成功，ID: ${currentTaskId}\n`;
+
+                    // 确保这些函数存在
+                    if (typeof startPolling === 'function') startPolling(currentTaskId);
+                    if (typeof loadTaskHistory === 'function') loadTaskHistory(false);
+                })
+                .catch(error => {
+                    outputTextArea.value += `\n[错误] 启动失败: ${error.message}\n`;
+                    // 失败时恢复 UI
+                    if (typeof resetUI === 'function') resetUI();
+                });
+            }
+        });
+
+        // 停止任务
+        let logPollingTimer = null;
+        /**
+         * 停止运行中的任务
+         * @param task_Id
+         */
+        async function stopTask(task_Id) {
+            console.log('停止' + task_Id);
+            console.log(task_Id)
+            const taskId = task_Id || currentTaskId;
+            if (!taskId) return;
+            const stopBtn = document.getElementById('stop_button')
+            const outputTextArea = document.getElementById('outputTextArea');
+            if (outputTextArea) {
+                outputTextArea.value += `\n[系统] 正在尝试停止任务 #${taskId}...`;
+            }
+
+            try {
+                const statusResponse = await fetch(`{% url 'get_task_status' %}?task_id=${taskId}`);
+                const statusData = await statusResponse.json();
+
+                if (statusData.status !== 'running') {
+                    const msg = `任务 #${taskId} 当前状态为 [${statusData.status}]，无需停止。`;
+                    console.warn(msg);
+                    if (outputTextArea) outputTextArea.value += `\n[系统] ${msg}\n`;
+                    return;
+                }
+
+                // 向后端发送停止请求
+                const response = await fetch(`{% url 'stop_script_in_thread' %}?task_id=${taskId}`);
+                const data = await response.json();
+
+                if (data.status === 'stopped') {
+                    if (outputTextArea) {
+                        outputTextArea.value += `\n[系统] 停止指令已下达成功。`;
+                    }
+                    // 停止当前正在进行的日志轮询
+                    if (logPollingTimer) {
+                        clearTimeout(logPollingTimer);
+                        logPollingTimer = null;
+                    }
+                    if (stopBtn) stopBtn.disabled = true;
+                    // 恢复 UI 按钮状态 (调用 test.html 中定义的函数)
+                    console.log('taskId' + taskId)
+                    console.log(window.currentTaskId)
+                    if (typeof resetUI === 'function' && taskId === window.currentTaskId)
+                        console.log('resetUI' + taskId)
+                        resetUI();
+                    loadTaskHistory(false)
+                    outputTextArea.value += `\n[系统] 停止成功: ${data.message}`
+
+                } else {
+                    if (outputTextArea) {
+                        outputTextArea.value += `\n[错误] 停止失败: ${data.message}`;
+                    }
+                }
+            } catch (err) {
+                console.error("停止任务出错:", err);
+                if (outputTextArea) {
+                    outputTextArea.value += `\n[系统] 停止请求发送失败: ${err.message}`;
+                }
+            }
+        }
+
+        function startPolling(taskId) {
+            // 如果传入的是空值，直接退出，防止请求 /get_task_status/?task_id=undefined
+            if (!taskId) {
+                console.error("startPolling: taskId 不能为空");
+                return;
+            }
+            if (pollInterval) clearInterval(pollInterval);
+
+            pollInterval = setInterval(() => {
+                fetch(`{% url 'get_task_status' %}?task_id=${taskId}`)
+                .then(response => response.json())
+                .then(data => {
+
+
+                    if (data.status === 'success' || data.status === 'error') {
+                        clearInterval(pollInterval);
+                        // 任务结束逻辑：刷新侧边栏的任务历史列表
+                        loadTaskHistory(false);
+                        // 可选：在日志区打印结束提示
+                        outputTextArea.value += `\n[系统] 任务已结束，状态：${data.status === 'success' ? '完成' : '失败'}\n`;
+                        resetUI();
+                    }
+                    if(data.status === 'pending') {
+                        clearInterval(pollInterval);
+                        loadTaskHistory(false);
+                        outputTextArea.value += `\n[系统] 任务已在后台运行，请在任务历史里查看运行状态和日志\n`;
+                        resetUI();
+                    }
+
+                })
+                .catch(err => {
+                console.error("轮询异常:", err);
+                outputTextArea.value += `\n[警告] 轮询终止: ${err.message}\n`;
+                clearInterval(pollInterval);
+                resetUI();
+            });
+            }, 2000);
+        }
+        function resetUI() {
+            const runButton = document.getElementById('RunScript');
+            const stopButton = document.getElementById('stop_button');
+            runButton.disabled = false;
+            stopButton.disabled = true;
+            if (pollInterval) clearInterval(pollInterval);
+        }
+
+        // 切换模态框状态
+        function openHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            const mainArea = document.querySelector('main');
+
+            if (!mainArea) {
+                console.error("未找到主操作区 <main>");
+                return;
+            }
+
+            // 1. 确保主区域是相对定位，以便模态框 absolute 覆盖
+            mainArea.style.position = 'relative';
+
+            // 2. 将模态框移动到 main 内部（如果是第一次打开）
+            if (modal.parentElement !== mainArea) {
+                mainArea.appendChild(modal);
+            }
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'
+            loadTaskHistory(true);
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('history-modal').classList.add('hidden');
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+
+        }
+        // 加载任务历史
+        async function loadTaskHistory(isFullList = false) {
+            const container = isFullList
+                ? document.getElementById('modal-task-list')
+                : document.getElementById('mini-task-history');
+            {#console.log(container);#}
+            try {
+                // 模拟 API 请求
+                const response = await fetch(`{% url 'get_recent_tasks' %}`);
+                const tasks = await response.json();
+                console.log(tasks);
+                if (tasks.length === 0) {
+                    container.innerHTML = `<div class="text-center py-4 text-gray-400 text-[10px]">暂无运行记录</div>`;
+                    return;
+                }
+
+                // 如果是侧边栏简易预览，只显示前 3 条
+                const displayTasks = isFullList ? tasks : tasks.slice(0, 3);
+
+                container.innerHTML = displayTasks.map(task =>{
+                    // 根据状态定义颜色配置
+                    const statusConfig = {
+                        'running': { color: 'bg-blue-400', text: 'text-blue-600', bg: 'bg-blue-50', label: '运行中' },
+                        'success': { color: 'bg-emerald-400', text: 'text-emerald-600', bg: 'bg-emerald-50', label: '已完成' },
+                        'error': { color: 'bg-rose-400', text: 'text-rose-600', bg: 'bg-rose-50', label: '失败' },
+                        'stopped': { color: 'bg-gray-400', text: 'text-gray-600', bg: 'bg-gray-50', label: '已停止' }
+                    };
+                    const config = statusConfig[task.status] || statusConfig['stopped'];
+                    const isRunning = task.status === 'running';
+
+                    // 格式化参数对象，防止 HTML 属性解析出错
+                    const paramsJson = JSON.stringify(task.params).replace(/'/g, "&apos;");
+
+                    return `
+
+                    <div class="p-3 rounded-xl border border-slate-100 bg-white hover:border-emerald-200 transition-all group">
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="px-2 py-0.5 rounded text-[9px] font-bold ${config.bg} ${config.text}">
+                                ${task.task_type}
+                            </span>
+                            <span class="text-[9px] text-slate-400">${task.time}</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-1.5 h-1.5 rounded-full ${config.color} ${isRunning ? 'animate-pulse' : ''}"></div>
+                            <span class="text-[10px] text-slate-600 font-medium truncate flex-1">
+                                任务 #${task.id} <span class="ml-1 opacity-60">[${config.label}]
+                            </span>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick='restoreTaskParams(${JSON.stringify(task.params)}, "${task.task_type}")'
+                                class="flex-1 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold hover:bg-emerald-600 hover:text-white transition-all">
+                                回填
+                            </button>
+                            <button onclick="viewTaskLog('${task.id}')"
+                                class="flex-1 py-1 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold hover:bg-slate-800 hover:text-white transition-all">
+                                日志
+                            </button>
+                            ${isRunning ?`
+                            <button onclick="stopTask('${task.id}')"
+                                 class="flex-1 py-1 rounded-md bg-rose-50 text-rose-600 text-[10px] font-bold hover:bg-rose-600 hover:text-white transition-all">
+                                停止
+                            </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `}).join('');
+                    } catch (e) {
+                        container.innerHTML = `<div class="text-center py-4 text-rose-400 text-[10px]">加载失败</div>`;
+                    }
+                }
+
+        // 参数回填逻辑
+        function restoreTaskParams(params, taskType) {
+            console.log(`准备回填任务类型: ${taskType}`, params)
+
+            switchTask(taskType); // 触发点击切换 Tab
+
+            const form = document.getElementById('main-form');
+            if (!form) {
+                console.error("未找到 ID 为 main-form 的表单元素");
+                return;
+            }
+            let attempts = 0;
+            const maxAttempts = 10;
+            const tryFill = setInterval(() => {
+                attempts++;
+                const form = document.getElementById('main-form');
+
+                // 只有当表单存在，且包含元素时才开始填充
+                if (form && form.elements.length > 0) {
+                    clearInterval(tryFill);
+                    Object.keys(params).forEach(key => {
+                    const field = form.elements[key];
+                    if (field) {
+                        if (field.type === 'checkbox' || field.type === 'radio') {
+                            const val = params[key];
+                            if (Array.isArray(val)) {
+                                Array.from(form.elements[key]).forEach(el => el.checked = val.includes(el.value));
+                            } else {
+                                field.checked = (field.value === val);
+                            }
+                        } else {
+                            field.value = params[key];
+                        }
+                    }});
+                } else if (attempts >= maxAttempts) {
+                    clearInterval(tryFill);
+                    console.error("[回填失败] 在 2 秒内未检测到有效的 main-form 结构");
+                }
+            }, 100);
+
+
+            showToast("参数已回填至表单");
+            if (window.initAutoHeight) window.initAutoHeight();
+            closeHistoryModal();
+        }
+
+        async function viewTaskLog(taskId) {
+            console.log(taskId)
+            currentTaskId = taskId;
+            const outputTextArea = document.getElementById('outputTextArea');
+            if (!outputTextArea) return;
+            if (logPollingTimer) {
+                clearTimeout(logPollingTimer);
+                logPollingTimer = null;
+            }
+            outputTextArea.value = `[系统] 正在从服务器调取任务 #${taskId} 的日志内容...\n`;
+
+            async function poll() {
+                try {
+                    const response = await fetch(`{% url 'get_task_log' %}?task_id=${taskId}`);
+                    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+                    const data = await response.json();
+
+                    if (data.status === 'error') {
+                        outputTextArea.value = `[错误] ${data.message}`;
+                        return; // 发生错误，停止轮询
+                    }
+
+                    // 更新日志内容
+                    outputTextArea.value = data.log_content || "该任务暂无日志内容输出。";
+                    outputTextArea.scrollTop = outputTextArea.scrollHeight;
+
+                    // 根据任务状态决定是否继续轮询
+                    const currentStatus = data.task_status || data.status;
+                    if (currentStatus === 'running') {
+                        outputTextArea.value += `\n\n[提示] 该任务仍在运行中，正在实时同步日志...`;
+                        // 任务运行中，2秒后再次触发
+                        logPollingTimer = setTimeout(poll, 2000);
+                    } else {
+                        if (currentStatus === 'success') {
+                            outputTextArea.value += `\n\n[系统] 任务已顺利完成，停止同步。`;
+                        } else {
+                            outputTextArea.value += `\n\n[系统] 任务已结束 (状态: ${currentStatus})。`;
+                        }
+                        logPollingTimer = null;
+                    }
+                } catch (err) {
+                    console.error("轮询出错:", err);
+                    outputTextArea.value += `\n[系统] 无法连接服务器: ${err.message}`;
+                    logPollingTimer = null;
+                }
+            }
+
+            // 启动第一次请求
+            await poll();
+        }
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-10 left-1/2 -translate-x-1/2 bg-emerald-800 text-white px-6 py-2 rounded-full text-xs z-[100] shadow-2xl";
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // 初始化加载侧边栏预览
+        window.addEventListener('DOMContentLoaded', () => loadTaskHistory(false));
+         // 动态更新导航栏时间
+
+        /**
+         * 自动调整 Textarea 高度的核心函数
+         */
+        function autoResizeTextarea(el) {
+            // 先重置高度为 auto 才能正确获取 scrollHeight
+            el.style.height = 'auto';
+            // 设置为滚动高度（即内容实际占用的高度）
+            // 加上 2px 的微调以防止出现滚动条闪烁
+            el.style.height = (el.scrollHeight) + 'px';
+        }
+
+        /**
+         * 初始化页面上所有的自动高度文本框
+         */
+        function initAutoHeight() {
+            const textareas = document.querySelectorAll('textarea.form-input-styled');
+            textareas.forEach(textarea => {
+                // 初始调用一次
+                autoResizeTextarea(textarea);
+
+                // 绑定输入事件
+                textarea.addEventListener('input', function() {
+                    autoResizeTextarea(this);
+                });
+            });
+        }
+
+        // 页面加载完成后执行
+        window.addEventListener('DOMContentLoaded', initAutoHeight);
+
+        // 使用 MutationObserver 监听动态插入的 DOM (例如 Django Formset)
+        const observer = new MutationObserver((mutations) => {
+            initAutoHeight();
+        });
+        observer.observe(document.body, { childList: true, subtree: true })
+        function clearLog() {
+            const outputTextArea = document.getElementById('outputTextArea');
+            const stopBtn = document.getElementById('stop_button');
+
+            // 1. 停止轮询定时器
+            if (logPollingTimer) {
+                console.log("检测到正在轮询日志，正在停止定时器...");
+                clearTimeout(logPollingTimer);
+                logPollingTimer = null;
+            }
+
+            // 2. 清空文本域内容
+            if (outputTextArea) {
+                outputTextArea.value = "";
+            }
+
+            // 3. (可选) 重置停止按钮状态
+            // 如果日志被清除通常意味着用户不再关注当前任务，可以禁用停止按钮或恢复初始态
+            if (stopBtn) {
+                stopBtn.disabled = true;
+                {#stopBtn.innerText = '停止';#}
+                {#stopBtn.classList.add('opacity-30');#}
+            }
+
+            console.log("日志已清除，轮询已停止。");
+        }
+
+        // 获取 Cookie
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        function updateSystemTime() {
+            const timeElement = document.getElementById('system-time');
+            if (!timeElement) return;
+
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            // 格式化输出: 2026/01/04 18:30:05
+            timeElement.innerText = now.toLocaleString('zh-CN', options).replace(/\//g, '-');
+        }
+
+        // 每秒刷新一次
+        setInterval(updateSystemTime, 1000);
+        updateSystemTime();
+
+    </script>
+</body>
+</html>

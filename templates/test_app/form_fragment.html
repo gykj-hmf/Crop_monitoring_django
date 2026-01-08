@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+    {% csrf_token %}
+    <input type="hidden" name="last_clicked_button" id="last_clicked_button" value="">
+
+    <div id="dynamic-form-fields" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+        <!-- Django 渲染的内容会在这里 -->
+
+        {% for field in form %}
+            <!-- 如果字段名包含 path, asset, file 等，独占一行 -->
+            <div class="group flex flex-col space-y-1.5">
+                <label for="{{ field.id_for_label }}"
+                       class="text-xs font-bold text-gray-900 uppercase tracking-[0.1em] transition-all duration-300 cursor-pointer
+                       group-focus-within:text-indigo-800 group-focus-within:translate-x-0.5 flex items-center gap-2">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="text-red-500">*</span>{% endif %}
+                </label>
+                <div class="relative transition-all duration-200 group-focus-within:scale-[1.002]">
+                    {{ field }}
+                </div>
+                <div class="errorlist">
+                    {% for error in field.errors %}
+                        {% if "required" not in error.lower and "必填" not in error %}
+                            <p>{{ error }}</p>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <!-- 帮助文本：侧边线装饰 -->
+                {% if field.help_text %}
+                    <div class="flex gap-2 mt-1 px-2 border-l-2 border-slate-200 group-focus-within:border-emerald-400 transition-colors">
+                        <p class="text-[10px] text-slate-500 leading-relaxed font-medium">
+                            {{ field.help_text|safe }}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="flex items-center gap-3 mt-8 pt-4 border-t">
+        <button type="submit" id="RunScript" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-md disabled:bg-gray-300">
+            开始运行
+        </button>
+        <button type="button" id="stop_button" disabled onclick="stopTask(currentTaskId)" class="border border-red-200 text-red-600 hover:bg-red-50 px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50">
+            停止任务
+        </button>
+    </div>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>作物监测工具</title>
+<style>
+  .hidden {
+    visibility: hidden;
+  }
+  #form1.hidden {
+    visibility: hidden;
+}
+#form1 button[type="button"]{
+  width: 25%; /* 输入框宽度占满 form */
+  margin-left: 100px;
+  padding: 10px 10px;
+  margin-bottom: 10px;
+  border: 2px solid black;
+  box-sizing: border-box;
+}
+button[type="submit"]{
+  width: 50px; /* 输入框宽度占满 form */
+  height: 40px;
+    margin-left: 20px;
+  padding: 10px 10px;
+  margin-bottom: 10px;
+  border: 1px solid darkslategray;
+  box-sizing: border-box;
+}
+#result {
+    {#position: fixed;#}
+    {#top: 100px; /* 设置距离顶部 100px */#}
+    left: 100px; /* 可选：设置左侧位置 */
+    width: 100%; /* 可选：设置宽度 */
+    margin-left: 100px;
+  }
+#myform {
+    margin-left: 100px; /* 设置左边距为 50px */
+  }
+#myform button[type="submit"]{
+    width: 200px;
+    {#height: 500px;#}
+    margin-left: 100px; /* 设置左边距为 50px */
+    font-size: 16px;
+      background-color: #AB96C5;
+    font-weight:bold
+  }
+</style>
+</head>
+
+<body>
+    <button type="submit" id="manu" name="manu" onclick="showForm0()" >工具</button>
+    <button type="submit" id="button0" name="button0" onclick="showForm1()">返回</button>
+    <form id="form1" method="post" enctype="multipart/form-data" >
+        {% csrf_token %}
+        <input type="hidden" name="submitted_button" id="submitted_button" value="">
+        <input type="hidden" name="stop_button" id="stop_button" value="">
+        <input type="hidden" name="last_clicked_button" id="last_clicked_button" value="">
+        <input type="hidden" name="Task_ID" id="Task_ID" value="">
+        <button type="button" id="button1" name="button1" onclick="showForm(event, '获取影像缩略图')">获取影像缩略图</button>
+        <button type="button" id="button2" name="button2" onclick="showForm(event, '下载指数影像')">下载指数影像</button>
+        <button type="button" id="button3" name="button3" onclick="showForm(event, '下载多光谱影像')">下载多光谱影像</button>
+        <button type="button" id="button4" name="button4" onclick="showForm(event, '测试')">测试</button>
+        <button type="button" id="button5" name="button5" onclick="showForm(event, '面积统计')">面积统计</button>
+        <button type="button" id="button6" name="button6" onclick="showForm(event, '影像镶嵌')">影像镶嵌</button>
+        <button type="button" id="button7" name="button7" onclick="showForm(event, '影像配准')">影像配准</button>
+        <button type="button" id="button8" name="button8" onclick="showForm(event, '长势监测1')">长势监测1</button>
+        <button type="button" id="button9" name="button9" onclick="showForm(event, '长势监测2')">长势监测2</button>
+        <button type="button" id="button10" name="button10" onclick="showForm(event, '波段合成')">波段合成</button>
+    </form>
+
+    <form id="myform" method="post" enctype="multipart/form-data" >
+
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" id="RunScript" name="RunScript" {% if not show_button %}class="hidden"{% endif %} >运行</button>
+        <button type="submit" id="StopScript" name="StopScript" {% if not show_button %}class="hidden"{% endif %} >停止运行</button>
+    </form>
+    <div id="result">
+        <label for="output">Script Output:</label><br>
+        <textarea id="output" rows="20" cols="100" readonly></textarea>
+    </div>
+
+    <script>
+
+        function showForm(event, buttonName) {
+            event.preventDefault()
+            {#document.getElementById("manu").classList.add("hidden")#}
+            document.getElementById("button0").classList.remove("hidden")
+            {#document.getElementById("RunScript").classList.remove("hidden")#}
+            {#document.getElementById('myform').style.display = "block"#}
+            document.getElementById("submitted_button").value = buttonName;
+            document.getElementById("last_clicked_button").value = buttonName
+            document.getElementById("form1").submit()
+            }
+
+        function showForm0() {
+
+            {#document.getElementById("button0").classList.add("hidden")#}
+
+            document.getElementById("form1").classList.remove("hidden")
+            if (parseInt(window.getComputedStyle(form).height) > "100"){
+                document.getElementById("form1").style.display = "none"}
+            else document.getElementById("form1").style.display = "block"
+
+            {#document.getElementById("button4").disabled = true#}
+            {#document.getElementById("button6").disabled = true#}
+            {#document.getElementById('myform').classList.add("hidden")#}
+            {#document.getElementById("manu").classList.add("hidden")#}
+            }
+
+        function showForm1() {
+            console.log(window.getComputedStyle(form).height)
+            document.getElementById("button0").classList.add("hidden")
+            {#document.getElementById("manu").classList.remove("hidden")#}
+            document.getElementById("form1").style.display = "block"
+            document.getElementById('myform').style.display = "none";
+            {#document.getElementById("button4").disabled = true#}
+            {#document.getElementById("button6").disabled = true#}
+            }
+        function showForm2(event, buttonName) {
+            console.log(window.getComputedStyle(form).height)
+            document.getElementById("button0").classList.add("hidden")
+            {#document.getElementById("manu").classList.remove("hidden")#}
+            document.getElementById("form1").style.display = "block"
+            document.getElementById('myform').style.display = "none";
+            }
+
+        const form = document.getElementById('myform');
+        console.log(form)
+        const form1 = document.getElementById('form1');
+        const outputTextArea = document.getElementById('output'); // 获取 textarea 元素
+        document.getElementById("button4").disabled = false
+
+        document.getElementById('form1').style.display = "none"
+        {#document.getElementById('myform').style.display = "none"#}
+        stopButton = document.getElementById("StopScript")
+        stopButton.disabled = true;
+
+        RunScript = document.getElementById("RunScript")
+        let intervalId
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const formData = new FormData(form);
+            RunScript.disabled = true; // 禁用按钮
+            RunScript.textContent = '运行中...'
+            document.getElementById("button0").disabled = true
+            fetch("{% url 'test_hmf' %}", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                outputTextArea.value = "运行： " + data.submitted_button
+
+            document.getElementById("Task_ID").value = data.task_id;
+            console.log(formData)
+            // luuxun
+            let startTime = new Date().getTime();
+            if (data.task_id) { // 获取到任务 ID
+
+                intervalId = setInterval(() => {
+                    let currentTime = new Date().getTime();
+                    let elapsedTime = Math.floor((currentTime - startTime) / 1000);
+                    {#outputTextArea.value = data.submitted_button +  "  --运行中： " + elapsedTime + " 秒";#}
+
+                    fetch(`{% url 'check_script_status' %}?task_id=${data.task_id}&log_file=${data.log_file}`)
+                        .then(response1 => {
+
+                            return response1.json()
+                        })
+                        .then(statusData => {
+                            console.log(statusData.log_content)
+                            console.log(statusData.status)
+                            if (statusData.status === 'completed') {
+                                clearInterval(intervalId);
+                                outputTextArea.value = (statusData.log_content + '\n\n' +  data.submitted_button + "  脚本执行完成！ " + "耗时" + elapsedTime + "秒\n");
+                                outputTextArea.scrollTop = outputTextArea.scrollHeight;
+                                RunScript.disabled = false;
+                                RunScript.textContent = '运行'
+                                document.getElementById("button0").disabled = false
+                            }
+                            else if (statusData.status === 'pending') {
+                                outputTextArea.value =  statusData.log_content + '\n\n' + data.submitted_button +  "  --运行中： " + elapsedTime + " 秒"
+                                outputTextArea.scrollTop = outputTextArea.scrollHeight;
+                            }
+                            else if (statusData.status === 'stopped') {
+                                clearInterval(intervalId);
+                                outputTextArea.value =  statusData.log_content + '\n\n' + data.submitted_button +  "  --主动停止--： " + elapsedTime + " 秒"
+                                outputTextArea.scrollTop = outputTextArea.scrollHeight;
+                            }
+                            else if (statusData.status === 'error') {
+                                clearInterval(intervalId);
+                                outputTextArea.value = `Error: ${statusData.message} (Return Code: ${statusData.returncode})`
+                                RunScript.disabled = false;
+                                RunScript.textContent = '运行'
+                                document.getElementById("button0").disabled = false
+
+                            }
+
+                        });
+                 }, 1000);
+            } else {
+                    outputTextArea.value = `Error:请检查输入参数`;
+                }
+            })
+            .catch(error => {
+                console.error("Fetch error:", error)
+                outputTextArea.value = '请求发送失败：' + error;
+            });
+         });
+
+        {#stopButton.addEventListener('click', function(event) {#}
+        {#    event.preventDefault();#}
+        {#    // 获取任务ID#}
+        {##}
+        {#    const taskId = document.getElementById("Task_ID").value/* 从某个地方获取当前任务的ID，比如存储在localStorage中 */#}
+        {#    console.log(taskId)#}
+        {#    console.log(JSON.stringify({ task_id: taskId }))#}
+        {#    document.getElementById("stop_button").value = "stop_button"#}
+        {#    // 发送POST请求到你的Django视图函数，传递任务ID#}
+        {#    fetch("{% url 'stop_script_in_thread'%}", {#}
+        {#        method: 'POST',#}
+        {#        body: JSON.stringify({#}
+        {#            task_id: taskId,#}
+        {#            stop_button: 'stop_button'#}
+        {#        }),#}
+        {#        headers: {#}
+        {#            'X-CSRFToken': getCookie('csrftoken'),#}
+        {#            'Content-Type': 'application/json'#}
+        {#         }#}
+        {##}
+        {#    })#}
+        {#    .then(response => response.json())#}
+        {#    .then(data => {#}
+        {#        // 更新任务状态#}
+        {#        outputTextArea.value =  "  --主动停止--： ";#}
+        {#        outputTextArea.scrollTop = outputTextArea.scrollHeight;#}
+        {#        // 禁用停止按钮#}
+        {#        stopButton.disabled = true;#}
+        {#        RunScript.disabled = false;#}
+        {#    })#}
+        {#    .catch(error => {#}
+        {#        console.error('Error:', error);#}
+        {#    });#}
+        {#    });#}
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            {#console.log(cookieValue)#}
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
